@@ -1,0 +1,192 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FOOTBALL QUIZ</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;min-height:100vh;background:#090909;color:#fff;
+ font-family:Arial,sans-serif;display:flex;align-items:center;
+ justify-content:center;padding:20px
+}
+.container{
+ width:100%;max-width:650px;background:#151515;
+ border:1px solid #b99a48;border-radius:20px;
+ padding:30px;box-shadow:0 0 35px #b99a4820
+}
+h1{color:#e5c66b;text-align:center;font-size:34px;margin:5px}
+.subtitle{text-align:center;color:#aaa;margin-bottom:28px}
+.gold{color:#e5c66b}
+button{
+ border:0;border-radius:10px;padding:14px 20px;
+ font-size:16px;font-weight:bold;cursor:pointer;
+ transition:.2s
+}
+button:hover{transform:scale(1.03)}
+.primary{background:#e5c66b;color:#111;width:100%;margin-top:15px}
+.option{
+ display:block;width:100%;text-align:right;margin:10px 0;
+ background:#242424;color:white;border:1px solid #444
+}
+.option:hover{border-color:#e5c66b}
+.option.correct{background:#174b2c;border-color:#38c66b}
+.option.wrong{background:#572222;border-color:#ed5555}
+.option:disabled{cursor:default}
+.top{display:flex;justify-content:space-between;color:#e5c66b;margin-bottom:15px}
+.bar{height:8px;background:#333;border-radius:10px;overflow:hidden;margin-bottom:25px}
+.progress{height:100%;background:#e5c66b;width:0%;transition:.3s}
+.question{font-size:22px;line-height:1.6;margin-bottom:20px}
+#feedback{text-align:center;min-height:28px;margin:15px 0;font-weight:bold}
+.hidden{display:none}
+.result{text-align:center}
+.score{font-size:55px;color:#e5c66b;margin:20px}
+.small{color:#aaa;font-size:14px;text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="container">
+ <h1>⚽ FOOTBALL QUIZ</h1>
+ <p class="subtitle">اختبر معلوماتك الكروية وأثبت إنك خبير كرة القدم 🏆</p>
+
+ <section id="home">
+  <h2 class="gold">هل أنت مستعد للتحدي؟</h2>
+  <p>10 أسئلة متنوعة عن كرة القدم.</p>
+  <p>⏱️ 20 ثانية لكل سؤال</p>
+  <p>🏆 احصل على أعلى نتيجة ممكنة!</p>
+  <button class="primary" onclick="startQuiz()">ابدأ التحدي</button>
+ </section>
+
+ <section id="game" class="hidden">
+  <div class="top">
+   <span id="number">السؤال 1 / 10</span>
+   <span>⏱️ <span id="time">20</span></span>
+  </div>
+  <div class="bar"><div class="progress" id="progress"></div></div>
+  <div class="question" id="question"></div>
+  <div id="answers"></div>
+  <div id="feedback"></div>
+  <button class="primary hidden" id="next" onclick="nextQuestion()">السؤال التالي ←</button>
+ </section>
+
+ <section id="result" class="hidden result">
+  <h2 class="gold">🏆 انتهى التحدي!</h2>
+  <p>نتيجتك النهائية</p>
+  <div class="score" id="finalScore">0 / 10</div>
+  <p id="message"></p>
+  <button class="primary" onclick="startQuiz()">العب مرة أخرى 🔄</button>
+  <button class="primary" onclick="goHome()">العودة للرئيسية</button>
+ </section>
+
+ <p class="small">FOOTBALL QUIZ • Prove Your Football Knowledge!</p>
+</div>
+
+<script>
+const questions=[
+ {q:"من فاز بكأس العالم 2022؟",a:["فرنسا","الأرجنتين","البرازيل","ألمانيا"],c:1},
+ {q:"ما النادي الذي يلعب له لامين يامال؟",a:["ريال مدريد","مانشستر سيتي","برشلونة","بايرن ميونخ"],c:2},
+ {q:"من هو الهداف التاريخي لدوري أبطال أوروبا؟",a:["ميسي","رونالدو","ليفاندوفسكي","بنزيما"],c:1},
+ {q:"ما المنتخب الأكثر فوزًا بكأس العالم؟",a:["ألمانيا","إيطاليا","الأرجنتين","البرازيل"],c:3},
+ {q:"في أي نادٍ يلعب هالاند؟",a:["مانشستر سيتي","ليفربول","أرسنال","تشيلسي"],c:0},
+ {q:"ما لقب نادي ريال مدريد؟",a:["البلوز","الملكي","الريدز","السيدة العجوز"],c:1},
+ {q:"كم عدد اللاعبين الأساسيين في فريق كرة القدم؟",a:["9","10","11","12"],c:2},
+ {q:"من فاز بكأس العالم 2018؟",a:["كرواتيا","فرنسا","البرازيل","إسبانيا"],c:1},
+ {q:"ما النادي الإيطالي المعروف بلقب السيدة العجوز؟",a:["ميلان","إنتر","روما","يوفنتوس"],c:3},
+ {q:"ما المنتخب الذي فاز بيورو 2024؟",a:["إنجلترا","فرنسا","إسبانيا","ألمانيا"],c:2}
+];
+
+let current=0,score=0,time=20,timer=null,answered=false;
+
+function startQuiz(){
+ current=0;score=0;
+ document.getElementById("home").classList.add("hidden");
+ document.getElementById("result").classList.add("hidden");
+ document.getElementById("game").classList.remove("hidden");
+ showQuestion();
+}
+
+function showQuestion(){
+ clearInterval(timer);
+ time=20;answered=false;
+ const q=questions[current];
+ document.getElementById("number").textContent=`السؤال ${current+1} / ${questions.length}`;
+ document.getElementById("time").textContent=time;
+ document.getElementById("progress").style.width=(current/questions.length*100)+"%";
+ document.getElementById("question").textContent=q.q;
+ document.getElementById("feedback").textContent="";
+ document.getElementById("next").classList.add("hidden");
+
+ const answers=document.getElementById("answers");
+ answers.innerHTML="";
+ q.a.forEach((answer,index)=>{
+  const btn=document.createElement("button");
+  btn.className="option";
+  btn.textContent=answer;
+  btn.onclick=()=>chooseAnswer(index);
+  answers.appendChild(btn);
+ });
+ timer=setInterval(()=>{
+  time--;
+  document.getElementById("time").textContent=time;
+  if(time<=0){
+   clearInterval(timer);
+   chooseAnswer(-1);
+  }
+ },1000);
+}
+
+function chooseAnswer(index){
+ if(answered)return;
+ answered=true;clearInterval(timer);
+ const q=questions[current];
+ const buttons=document.querySelectorAll(".option");
+ buttons.forEach((btn,i)=>{
+  btn.disabled=true;
+  if(i===q.c)btn.classList.add("correct");
+  if(i===index && index!==q.c)btn.classList.add("wrong");
+ });
+ const feedback=document.getElementById("feedback");
+ if(index===q.c){
+  score++;
+  feedback.textContent="✅ إجابة صحيحة! أحسنت";
+  feedback.style.color="#38c66b";
+ }else{
+  feedback.textContent=index===-1?"⏰ انتهى الوقت!":"❌ إجابة خاطئة!";
+  feedback.style.color="#ed7777";
+ }
+ document.getElementById("next").textContent=
+ current===questions.length-1?"عرض النتيجة 🏆":"السؤال التالي ←";
+ document.getElementById("next").classList.remove("hidden");
+}
+
+function nextQuestion(){
+ current++;
+ if(current<questions.length)showQuestion();
+ else showResult();
+}
+
+function showResult(){
+ clearInterval(timer);
+ document.getElementById("game").classList.add("hidden");
+ document.getElementById("result").classList.remove("hidden");
+ document.getElementById("finalScore").textContent=score+" / "+questions.length;
+ let msg="";
+ if(score===10)msg="🔥 أسطورة! إجابات مثالية!";
+ else if(score>=8)msg="🏆 ممتاز! أنت خبير كرة قدم!";
+ else if(score>=5)msg="👏 أداء جيد! استمر في التحدي.";
+ else msg="⚽ حاول مرة أخرى وطور معلوماتك!";
+ document.getElementById("message").textContent=msg;
+ document.getElementById("progress").style.width="100%";
+}
+
+function goHome(){
+ clearInterval(timer);
+ document.getElementById("game").classList.add("hidden");
+ document.getElementById("result").classList.add("hidden");
+ document.getElementById("home").classList.remove("hidden");
+}
+</script>
+</body>
+</html>
